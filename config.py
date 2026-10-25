@@ -33,6 +33,11 @@ INTRO_VIDEO_PATH = BASE_DIR / "Intro_Full.mp4"
 # video_assembler.add_background_music() for the volume/mixing details.
 BACKGROUND_MUSIC_PATH = BASE_DIR / "Background_Music.mp3"
 
+# Upbeat cheerful children's background music for Shorts
+SHORTS_BACKGROUND_MUSIC_PATH = BASE_DIR / "Shorts_Background_Music.mp3"
+# Strict maximum duration in seconds for YouTube Shorts (< 180s)
+SHORTS_MAX_DURATION = float(os.getenv("SHORTS_MAX_DURATION", "178.0"))
+
 for d in (SCRIPTS_DIR, AUDIO_DIR, IMAGES_DIR, VIDEOS_DIR, THUMBS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 

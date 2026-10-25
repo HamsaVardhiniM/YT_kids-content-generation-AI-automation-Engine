@@ -32,20 +32,37 @@ def publish_approved():
         print("Nothing to publish or retry right now.")
         return
 
+    # Prioritize long-form episodes first so child shorts can link to their live YouTube URL
+    jobs.sort(key=lambda j: 1 if j.get("video_type") == "short" else 0)
+
     for job in jobs:
         try:
-            print(f"Publishing job {job['id']}: {job['title']}")
+            print(f"Publishing job {job['id']} ({job.get('video_type', 'long')}): {job['title']}")
             tags = [t.strip() for t in (job["tags"] or "").split(",") if t.strip()]
-            # See review_dashboard.py's _resolve() for why this join is safe
-            # for both old absolute-path rows and new relative-path rows.
+
+            # Format description for Shorts: embed parent episode's YouTube URL
+            desc = job["description"] or ""
+            if "{FULL_VIDEO_URL}" in desc:
+                parent_id = job.get("parent_job_id")
+                parent_job = queue_db.get_job(parent_id) if parent_id else None
+                if parent_job and parent_job.get("youtube_video_id"):
+                    full_url = f"https://youtu.be/{parent_job['youtube_video_id']}"
+                else:
+                    full_url = "https://www.youtube.com"
+                desc = desc.replace("{FULL_VIDEO_URL}", full_url)
+
+            # Quota strategy: skip thumbnail API upload for shorts
+            should_upload_thumb = bool(job.get("upload_thumbnail", 1))
+
             video_id = upload_video(
                 video_path=BASE_DIR / job["video_path"],
                 thumbnail_path=BASE_DIR / job["thumbnail_path"] if job["thumbnail_path"] else None,
                 title=job["title"],
-                description=job["description"] or "",
+                description=desc,
                 tags=tags,
+                upload_thumbnail=should_upload_thumb,
             )
-            queue_db.update_job(job["id"], status="uploaded", youtube_video_id=video_id)
+            queue_db.update_job(job["id"], status="uploaded", youtube_video_id=video_id, description=desc)
             notify(f"📺 Published: \"{job['title']}\" -> https://youtu.be/{video_id}")
         except Exception as e:  # noqa: BLE001
             queue_db.mark_failed(job["id"], e)

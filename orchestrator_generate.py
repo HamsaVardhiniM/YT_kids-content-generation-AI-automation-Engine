@@ -26,7 +26,7 @@ import json
 from config import (
     VIDEOS_PER_DAY, VIDEO_TARGET_MINUTES, TOPIC_POOL, NARRATOR_VOICE, VISUAL_STYLE,
     SCRIPTS_DIR, AUDIO_DIR, IMAGES_DIR, VIDEOS_DIR, THUMBS_DIR, INTRO_VIDEO_PATH,
-    BACKGROUND_MUSIC_PATH, BASE_DIR,
+    BACKGROUND_MUSIC_PATH, SHORTS_BACKGROUND_MUSIC_PATH, SHORTS_MAX_DURATION, BASE_DIR,
 )
 from modules import queue_db
 from modules.script_generator import generate_script
@@ -35,6 +35,7 @@ from modules.image_generator_cloudflare import generate_image
 from modules.subtitle_generator import build_srt
 from modules.video_assembler import (
     build_scene_clip, concat_clips, burn_subtitles, make_thumbnail, prepend_intro, add_background_music,
+    build_short_video, make_short_thumbnail,
 )
 from modules.telegram_alerts import notify
 
@@ -118,8 +119,87 @@ def generate_one_video(mystery_question: str):
         # reader (review_dashboard.py, orchestrator_publish.py) resolves
         # this back to an absolute path against BASE_DIR at read time.
         queue_db.update_job(job_id, status="pending_review", video_path=str(final_path.relative_to(BASE_DIR)),
-                             thumbnail_path=str(thumb_path.relative_to(BASE_DIR)))
-        notify(f"✅ New episode ready for review: \"{title}\" (job {job_id}). Open the review dashboard to approve.")
+                             thumbnail_path=str(thumb_path.relative_to(BASE_DIR)), video_type="long", upload_thumbnail=1)
+
+        # =====================================================================
+        # SHORTS GENERATION: Split into 2 shorts (exclude intro video, no extra AI APIs)
+        # Part 1: scenes 0..3 (Hook, Guess, Investigation, Wrong Answer)
+        # Part 2: scenes 4..6 (Discovery, Aha! science reveal, Wrap-up)
+        # =====================================================================
+        half_idx = min(4, max(1, len(scene_clip_paths) // 2 + 1))
+        parts = [
+            (1, scene_clip_paths[:half_idx], srt_entries[:half_idx], IMAGES_DIR / f"job_{job_id}_scene_0.jpg"),
+            (2, scene_clip_paths[half_idx:], srt_entries[half_idx:], IMAGES_DIR / f"job_{job_id}_scene_{half_idx}.jpg"),
+        ]
+
+        shorts_bgm = SHORTS_BACKGROUND_MUSIC_PATH if SHORTS_BACKGROUND_MUSIC_PATH.exists() else BACKGROUND_MUSIC_PATH
+        short_job_ids = []
+
+        for part_num, part_clips, part_srt_entries, first_img in parts:
+            try:
+                emoji = "🤔" if part_num == 1 else "💡"
+                short_title = f"{mystery_question} {emoji} (Part {part_num}) #Shorts"
+                if len(short_title) > 95:
+                    short_title = f"{mystery_question[:70].strip()}... {emoji} (Part {part_num}) #Shorts"
+
+                short_desc = (
+                    f"🐧 Dada's Little Why: {mystery_question} (Part {part_num} of 2)\n\n"
+                    f"{'Can Dada and friends solve the everyday mystery? Watch Part 1!' if part_num == 1 else 'Here is the real science explanation revealed!'}\n\n"
+                    f"👉 Watch the FULL 6-minute Episode & Explanation:\n"
+                    f"{{FULL_VIDEO_URL}}\n\n"
+                    f"🔔 Subscribe to The Little Why for fun curious stories every day!\n"
+                    f"#Shorts #TheLittleWhy #KidsStories #LearningForKids #Animation #Kids"
+                )
+                short_tags = "shorts,the little why,kids stories,dada,kids animation,learning for kids,curious kids,bedtime stories"
+
+                short_video_path = VIDEOS_DIR / f"job_{job_id}_{slug}_SHORT_PART_{part_num}.mp4"
+                short_thumb_path = THUMBS_DIR / f"job_{job_id}_{slug}_SHORT_PART_{part_num}_thumb.jpg"
+
+                print(f"[job {job_id}] assembling Short Part {part_num} (9:16 vertical, upbeat BGM, safe-zone captions)...")
+                build_short_video(
+                    scene_clip_paths=part_clips,
+                    srt_entries=part_srt_entries,
+                    topic=mystery_question,
+                    part=part_num,
+                    music_path=shorts_bgm,
+                    out_path=short_video_path,
+                    max_duration=SHORTS_MAX_DURATION,
+                )
+
+                make_short_thumbnail(
+                    image_path=first_img,
+                    topic=mystery_question,
+                    part=part_num,
+                    out_path=short_thumb_path,
+                )
+
+                s_id = queue_db.create_job(
+                    title=short_title,
+                    topic=mystery_question,
+                    video_type="short",
+                    part_number=part_num,
+                    parent_job_id=job_id,
+                    upload_thumbnail=0,  # Strategy: skip thumbnail API upload for shorts to protect quota
+                )
+                queue_db.update_job(
+                    s_id,
+                    description=short_desc,
+                    tags=short_tags,
+                    video_path=str(short_video_path.relative_to(BASE_DIR)),
+                    thumbnail_path=str(short_thumb_path.relative_to(BASE_DIR)),
+                    status="pending_review",
+                    video_type="short",
+                    part_number=part_num,
+                    parent_job_id=job_id,
+                    upload_thumbnail=0,
+                )
+                short_job_ids.append(s_id)
+                print(f"[job {job_id}] Short Part {part_num} ready (job {s_id})")
+
+            except Exception as short_err:
+                print(f"[job {job_id}] Warning: Failed to assemble Short Part {part_num}: {short_err}")
+
+        notify(f"✅ New episode ready for review: \"{title}\" (job {job_id}) + 2 Shorts (jobs {short_job_ids}). Open review dashboard to approve.")
         return job_id
 
     except Exception as e:  # noqa: BLE001

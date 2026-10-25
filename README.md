@@ -109,9 +109,14 @@ This version implements "The Little Why" brand bible instead of generic moral st
 
 If you want to swap the image model or provider later (the brand bible explicitly calls this out as something to benchmark), `modules/image_generator.py` is the only file that needs to change — everything else calls `generate_image()` without caring what's behind it.
 
-- Background music (would need royalty-free tracks — YouTube's own free Audio Library is a good source; not wired in yet to keep the first version simple)
-- Multi-language support
-- Analytics-driven topic selection (e.g. picking topics based on what's performing)
-- A/B testing of thumbnails/titles
+## 9. Shorts Auto-Splitting & Upbeat Music (Phase 5)
 
-Ask if you'd like any of these added once the core pipeline is running end-to-end.
+Each long-form episode generated automatically produces **2 YouTube Shorts** (total 6 videos daily: 2 Longs, 4 Shorts) with **zero extra AI tokens or resource generation**:
+- **Clean Story Arc Split**:
+  - **Part 1**: Scenes 0–3 (*The Why → The Guess → The Investigation → The Wrong Answer*) — closes on a natural curiosity cliffhanger.
+  - **Part 2**: Scenes 4–6 (*The Discovery → The Aha! Science Reveal → The Little Why Wrap-Up*) — resolves the mystery.
+- **Shorts Duration Guarantee**: Each Short is capped strictly at $\le 178$ seconds (under YouTube's 180s Shorts limit), automatically tempo-normalized so it is 100% recognized as a Short.
+- **No Edge Bleed / Mobile 9:16 Canvas**: Padded and centered on a $1080 \times 1920$ canvas with soft-blurred video background, brand header badge, and bottom-safe-zone captions.
+- **Upbeat Cheerful BGM**: Bundled with cheerful, upbeat children's stock music (`Shorts_Background_Music.mp3`) mixed under TTS with volume ducking.
+- **Quota Safety**: Automatically skips thumbnail API calls for Shorts (saving 200 quota units/day) while generating custom $1080 \times 1920$ thumbnails for dashboard preview.
+- **Audience Conversion**: Shorts descriptions automatically link directly back to the published long-form episode to funnel Shorts viewers into full episode watch hours.

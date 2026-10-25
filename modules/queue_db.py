@@ -43,16 +43,33 @@ def init_db():
                 youtube_video_id TEXT,
                 error TEXT,
                 created_at REAL,
-                updated_at REAL
+                updated_at REAL,
+                video_type TEXT NOT NULL DEFAULT 'long',
+                part_number INTEGER,
+                parent_job_id INTEGER,
+                upload_thumbnail INTEGER NOT NULL DEFAULT 1
             )
         """)
+        # Safe migration for existing databases
+        existing_cols = {
+            row["name"] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()
+        }
+        for col, col_def in [
+            ("video_type", "TEXT NOT NULL DEFAULT 'long'"),
+            ("part_number", "INTEGER"),
+            ("parent_job_id", "INTEGER"),
+            ("upload_thumbnail", "INTEGER NOT NULL DEFAULT 1"),
+        ]:
+            if col not in existing_cols:
+                conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {col_def}")
 
 
-def create_job(title, topic):
+def create_job(title, topic, video_type="long", part_number=None, parent_job_id=None, upload_thumbnail=1):
     with _conn() as conn:
         cur = conn.execute(
-            "INSERT INTO jobs (title, topic, status, created_at, updated_at) VALUES (?, ?, 'generating', ?, ?)",
-            (title, topic, time.time(), time.time()),
+            "INSERT INTO jobs (title, topic, status, created_at, updated_at, video_type, part_number, parent_job_id, upload_thumbnail) "
+            "VALUES (?, ?, 'generating', ?, ?, ?, ?, ?, ?)",
+            (title, topic, time.time(), time.time(), video_type, part_number, parent_job_id, upload_thumbnail),
         )
         return cur.lastrowid
 

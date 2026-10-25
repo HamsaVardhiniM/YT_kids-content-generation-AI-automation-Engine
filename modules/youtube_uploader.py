@@ -81,7 +81,8 @@ def get_youtube_client():
 
 
 def upload_video(video_path: Path, thumbnail_path: Path, title: str, description: str,
-                  tags: list, category_id: str = "22", privacy_status: str = "public"):
+                  tags: list, category_id: str = "22", privacy_status: str = "public",
+                  upload_thumbnail: bool = True):
     youtube = get_youtube_client()
 
     body = {
@@ -111,7 +112,7 @@ def upload_video(video_path: Path, thumbnail_path: Path, title: str, description
 
     video_id = response["id"]
 
-    if thumbnail_path and Path(thumbnail_path).exists():
+    if upload_thumbnail and thumbnail_path and Path(thumbnail_path).exists():
         try:
             youtube.thumbnails().set(
                 videoId=video_id, media_body=MediaFileUpload(str(thumbnail_path))
@@ -122,6 +123,8 @@ def upload_video(video_path: Path, thumbnail_path: Path, title: str, description
             # thumbnails) shouldn't be treated as if the whole upload failed.
             print(f"Video {video_id} uploaded, but setting the thumbnail failed: {e}")
             print("Common cause: your channel needs phone verification -- see https://youtube.com/verify")
+    elif not upload_thumbnail:
+        print(f"Video {video_id}: skipping thumbnail API call (quota protection for Shorts).")
 
     return video_id
 
