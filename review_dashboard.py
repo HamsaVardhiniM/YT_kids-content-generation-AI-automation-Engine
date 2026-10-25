@@ -107,7 +107,31 @@ TEMPLATE = """
 @app.route("/")
 def index():
     jobs = queue_db.list_jobs(status="pending_review")
-    return render_template_string(TEMPLATE, jobs=jobs)
+
+    # Order so Long episodes appear first with their Part 1 & 2 grouped right beneath
+    def _sort_key(j):
+        parent = j.get("parent_job_id") or j.get("id")
+        type_order = 0 if j.get("video_type") == "long" else (j.get("part_number") or 1)
+        return (-parent, type_order)
+
+    jobs.sort(key=_sort_key)
+
+    # Prepare preview descriptions: if {FULL_VIDEO_URL} is in desc, show parent link or clean indicator
+    display_jobs = []
+    for j in jobs:
+        j_copy = dict(j)
+        desc = j_copy.get("description") or ""
+        if "{FULL_VIDEO_URL}" in desc:
+            p_id = j_copy.get("parent_job_id")
+            p_job = queue_db.get_job(p_id) if p_id else None
+            if p_job and p_job.get("youtube_video_id"):
+                preview_url = f"https://youtu.be/{p_job['youtube_video_id']}"
+            else:
+                preview_url = "[🔗 Real YouTube episode link automatically attached upon upload]"
+            j_copy["description"] = desc.replace("{FULL_VIDEO_URL}", preview_url)
+        display_jobs.append(j_copy)
+
+    return render_template_string(TEMPLATE, jobs=display_jobs)
 
 
 def _resolve(stored_path: str) -> Path:
@@ -129,8 +153,19 @@ def stream_video(job_id):
 def _upload_single_job(job_id: int):
     job = queue_db.get_job(job_id)
     if not job or job.get("status") == "uploaded":
-        return None
+        return job.get("youtube_video_id") if job else None
 
+    # If this is a Short and parent hasn't been uploaded yet, upload parent first!
+    if job.get("video_type") == "short":
+        parent_id = job.get("parent_job_id")
+        if parent_id:
+            parent_job = queue_db.get_job(parent_id)
+            if parent_job and parent_job.get("status") != "uploaded":
+                print(f"[review_dashboard] Short {job_id} requires parent episode {parent_id} to be uploaded first for the related video link. Uploading parent now...")
+                _upload_single_job(parent_id)
+
+    # Re-fetch after potential parent upload so we have the parent's youtube_video_id
+    job = queue_db.get_job(job_id)
     tags = [t.strip() for t in (job["tags"] or "").split(",") if t.strip()]
     desc = job["description"] or ""
 
@@ -139,9 +174,9 @@ def _upload_single_job(job_id: int):
         parent_job = queue_db.get_job(parent_id) if parent_id else None
         if parent_job and parent_job.get("youtube_video_id"):
             full_url = f"https://youtu.be/{parent_job['youtube_video_id']}"
+            desc = desc.replace("{FULL_VIDEO_URL}", full_url)
         else:
-            full_url = "https://www.youtube.com"
-        desc = desc.replace("{FULL_VIDEO_URL}", full_url)
+            print(f"[review_dashboard] Warning: Parent video ID for short {job_id} not found.")
 
     should_upload_thumb = bool(job.get("upload_thumbnail", 1))
 

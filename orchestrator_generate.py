@@ -145,7 +145,8 @@ def generate_one_video(mystery_question: str):
                 short_desc = (
                     f"🐧 Dada's Little Why: {mystery_question} (Part {part_num} of 2)\n\n"
                     f"{'Can Dada and friends solve the everyday mystery? Watch Part 1!' if part_num == 1 else 'Here is the real science explanation revealed!'}\n\n"
-                    f"👉 Watch the FULL 6-minute Episode & Explanation:\n"
+                    f"🔗 RELATED VIDEO / FULL EPISODE:\n"
+                    f"👉 Watch the FULL 6-minute Episode & Explanation here:\n"
                     f"{{FULL_VIDEO_URL}}\n\n"
                     f"🔔 Subscribe to The Little Why for fun curious stories every day!\n"
                     f"#Shorts #TheLittleWhy #KidsStories #LearningForKids #Animation #Kids"
