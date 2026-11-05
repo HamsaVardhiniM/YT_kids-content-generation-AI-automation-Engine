@@ -52,6 +52,16 @@ def _open_browser_when_ready():
 def main():
     queue_db.init_db()
 
+    # Step 0: Scheduled Storage Maintenance (15-Day Cadence)
+    try:
+        from storage_cleaner import auto_cleanup_if_due
+        cleanup_res = auto_cleanup_if_due(days_interval=15, max_age_days=15)
+        if cleanup_res.get("ran"):
+            res = cleanup_res["result"]
+            print(f"[StorageMaintenance] 15-day cleanup executed: {res['deleted_files']} files removed, {res['freed_mb']} MB freed.")
+    except Exception as e:
+        print(f"[StorageMaintenance] Storage cleanup check note: {e}")
+
     if _already_generated_today():
         print(f"Already generated today's batch ({date.today().isoformat()}). Skipping straight to review.")
     else:

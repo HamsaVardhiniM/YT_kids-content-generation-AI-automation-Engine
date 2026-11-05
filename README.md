@@ -120,3 +120,13 @@ Each long-form episode generated automatically produces **2 YouTube Shorts** (to
 - **Upbeat Cheerful BGM**: Bundled with cheerful, upbeat children's stock music (`Shorts_Background_Music.mp3`) mixed under TTS with volume ducking.
 - **Quota Safety**: Automatically skips thumbnail API calls for Shorts (saving 200 quota units/day) while generating custom $1080 \times 1920$ thumbnails for dashboard preview.
 - **Audience Conversion**: Shorts descriptions automatically link directly back to the published long-form episode to funnel Shorts viewers into full episode watch hours.
+
+## 10. Analytics Engine, Tight Pool Replenishment & Storage Cleaner (Phase 6)
+
+Adopted from Project 2 (X vs WHY):
+- **Tighter Pool (10 Elite Active Topics)**: Replaced the static topic pool with a tight, elite pool of 10 curated everyday science mysteries in `storage/topics/topic_pool.json`.
+- **Zero Duplicate Videos**: Once an episode consumes a question, it is marked as `used = True` with a timestamp and never repeated.
+- **Auto-Replenishment Flywheel**: Every consumed topic triggers an automated replenishment via `analytics_engine`, keeping the active unplayed pool permanently at 10.
+- **Audience Analytics Engine**: Analyzes channel performance metrics (views, likes, comments) from YouTube Data API v3, calculates Outlier Multipliers (OMS), extracts winning categories, and enforces a 4-day theme cooldown to avoid repetitive subjects.
+- **15-Day Storage Cleaner**: Automatically scans and purges media assets older than 15 days every 15 days on daily run startup, tracking cadence in `storage/cleanup_state.json` while safeguarding all persistent databases, active review queues, and channel assets.
+

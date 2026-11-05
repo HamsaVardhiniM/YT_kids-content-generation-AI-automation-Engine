@@ -15,6 +15,11 @@ AUDIO_DIR = STORAGE_DIR / "audio"
 IMAGES_DIR = STORAGE_DIR / "images"
 VIDEOS_DIR = STORAGE_DIR / "videos"
 THUMBS_DIR = STORAGE_DIR / "thumbnails"
+TOPICS_DIR = STORAGE_DIR / "topics"
+TOPIC_POOL_PATH = TOPICS_DIR / "topic_pool.json"
+ANALYTICS_DIR = STORAGE_DIR / "analytics"
+ANALYTICS_CACHE_FILE = ANALYTICS_DIR / "channel_performance.json"
+CLEANUP_STATE_FILE = STORAGE_DIR / "cleanup_state.json"
 DB_PATH = STORAGE_DIR / "queue.db"
 
 # Channel intro clip, prepended to every generated episode. Drop a file
@@ -38,7 +43,7 @@ SHORTS_BACKGROUND_MUSIC_PATH = BASE_DIR / "Shorts_Background_Music.mp3"
 # Strict maximum duration in seconds for YouTube Shorts (< 180s)
 SHORTS_MAX_DURATION = float(os.getenv("SHORTS_MAX_DURATION", "178.0"))
 
-for d in (SCRIPTS_DIR, AUDIO_DIR, IMAGES_DIR, VIDEOS_DIR, THUMBS_DIR):
+for d in (SCRIPTS_DIR, AUDIO_DIR, IMAGES_DIR, VIDEOS_DIR, THUMBS_DIR, TOPICS_DIR, ANALYTICS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 # --- LLM ---
@@ -49,7 +54,10 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 # --- YouTube ---
 YOUTUBE_CLIENT_SECRET_FILE = BASE_DIR / os.getenv("YOUTUBE_CLIENT_SECRET_FILE", "youtube_client_secret.json")
 YOUTUBE_TOKEN_FILE = BASE_DIR / os.getenv("YOUTUBE_TOKEN_FILE", "youtube_token.json")
-YOUTUBE_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+YOUTUBE_SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.readonly",
+]
 
 # --- Telegram (optional) ---
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")

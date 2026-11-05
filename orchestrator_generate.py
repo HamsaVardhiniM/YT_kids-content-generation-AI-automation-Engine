@@ -38,6 +38,7 @@ from modules.video_assembler import (
     build_short_video, make_short_thumbnail,
 )
 from modules.telegram_alerts import notify
+from modules.topic_pool_manager import topic_pool
 
 
 def _slug(text: str) -> str:
@@ -45,13 +46,22 @@ def _slug(text: str) -> str:
 
 
 def _pick_questions(n: int):
-    """Random, non-repeating within a single batch (falls back to repeats
-    only if VIDEOS_PER_DAY exceeds the size of the topic pool)."""
-    pool = TOPIC_POOL[:]
-    random.shuffle(pool)
-    if n <= len(pool):
+    """
+    Selects n topics using TopicPoolManager with audience-analytics replenishment
+    and 100% deduplication (used topics are marked and NEVER repeated).
+    Falls back to static pool only if TopicPoolManager fails.
+    """
+    try:
+        chosen = []
+        for _ in range(n):
+            q = topic_pool.select_and_consume_topic()
+            chosen.append(q)
+        return chosen
+    except Exception as e:
+        print(f"[orchestrator] Notice using fallback pool selection ({e})")
+        pool = TOPIC_POOL[:]
+        random.shuffle(pool)
         return pool[:n]
-    return [random.choice(TOPIC_POOL) for _ in range(n)]
 
 
 def generate_one_video(mystery_question: str):
