@@ -1,8 +1,10 @@
-.env
+﻿.env
 youtube_client_secret.json
 youtube_token.json
+cloudflare_credentials.json
 storage/
 venv/
 logs/
 __pycache__/
 *.pyc
+*.db

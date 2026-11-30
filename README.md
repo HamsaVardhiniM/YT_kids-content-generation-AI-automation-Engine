@@ -1,132 +1,196 @@
-# Kids Content Automation — Setup & Operation Guide
+# 🎬 The Little Why — Autonomous Kids Content Production Pipeline
 
-Daily pipeline: LLM writes a story → free TTS narrates it → free AI images
-illustrate each scene → ffmpeg assembles a Ken-Burns-style video with burned
-captions → it waits in **your** review queue → you approve with one click →
-it uploads to YouTube. Nothing reaches your channel without your approval.
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![FFmpeg](https://img.shields.io/badge/FFmpeg-Enabled-green.svg)](https://ffmpeg.org/)
+[![Groq Cloud](https://img.shields.io/badge/LLM-Groq%20Cloud-orange.svg)](https://groq.com/)
+[![YouTube API](https://img.shields.io/badge/YouTube-Data%20API%20v3-red.svg)](https://developers.google.com/youtube/v3)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## 1. Install prerequisites (one-time)
+An enterprise-grade, end-to-end automated video creation and publishing engine for **"The Little Why"** children's edutainment brand. 
 
-**Python 3.10+** — check with `python3 --version`.
+This pipeline autonomously generates everyday science mystery episodes: it writes structured pedagogical scripts, synthesizes child-friendly narration, renders character-consistent illustrated scenes, composes dynamic Ken Burns video with audio ducking, auto-splits long-form episodes into mobile 9:16 Shorts, and presents everything in a human-in-the-loop review dashboard before deploying to YouTube.
 
-**ffmpeg** (does the video work; must be on your system PATH):
-- Windows: download from https://www.gyan.dev/ffmpeg/builds/ (get the "essentials" build), unzip, add the `bin` folder to your PATH, restart terminal, verify with `ffmpeg -version`.
-- Mac: `brew install ffmpeg`
-- Linux: `sudo apt install ffmpeg`
+---
 
-**Python packages:**
+## 🏗️ System Architecture & Workflow
+
 ```
-cd kids_content_automation
-python3 -m venv venv
-source venv/bin/activate        # Windows:  venv/Scripts/Activate.ps1
+[10-Topic Curated Pool] 
+         │ (Consumes topic & enforces 4-day theme cooldown)
+         ▼
+[Script Generation Engine] (Groq LLM 7-Beat Formula)
+         │
+         ├──► [Edge-TTS Narration Engine] ──► Timed Narration Audio (.mp3)
+         ├──► [Subtitle Engine] ──────────► Child-friendly Styled ASS/SRT
+         └──► [Image Engine] (Pollinations / Cloudflare Kontext Model)
+                    │ (Conditioned on Dada & Cast reference portraits)
+                    ▼
+[FFmpeg Video Assembler]
+         │ (Applies Ken Burns pan/zoom, burned captions & ducked background music)
+         ▼
+[Automated Shorts Splitter]
+         │ (Auto-slices into Part 1 Curiosity Cliffhanger & Part 2 Science Reveal)
+         ▼
+[Human-in-the-Loop Web Dashboard (Flask)] ◄── User 1-Click Approve / Reject
+         │
+         ▼ (Approved)
+[YouTube Data API v3 Uploader]
+         │ (OAuth 2.0, COPPA Child-Safety Compliance, Custom Thumbnails)
+         ▼
+[Audience Analytics Engine & 15-Day Storage Cleaner]
+```
+
+---
+
+## 🌟 Key Features
+
+### 1. Pedagogical 7-Beat Storytelling Formula
+Every episode strictly follows a structured pedagogical flow designed for preschool and early elementary curiosity:
+`1. The Why` $\rightarrow$ `2. The Guess` $\rightarrow$ `3. The Investigation` $\rightarrow$ `4. The Wrong Answer` $\rightarrow$ `5. The Discovery` $\rightarrow$ `6. The Aha! (Science Reveal)` $\rightarrow$ `7. The Little Why (Takeaway)`.
+
+### 2. Character Consistency via Reference Conditioning
+* Uses reference portraits (`assets/characters/dada_ref.png`, `quack_ref.png`, `twins_ref.png`) to preserve visual continuity across episodes.
+* Images are synthesized using reference-guided diffusion models with locked visual styles (soft 3D storybook miniature clay style).
+
+### 3. Dynamic Video Assembly (FFmpeg & Audio DSP)
+* **Ken Burns Motion:** Generates smooth, continuous pan-and-zoom animations across static scenes.
+* **Smart Audio Ducking:** Automatically compresses and ducks cheerful background music (`Background_Music.mp3`) during narration voiceovers.
+* **Child-Centric Subtitles:** Bottom-safe-zone, high-contrast, rounded colorful outlined fonts optimized for young viewers.
+
+### 4. Zero-Token YouTube Shorts Auto-Splitting (Phase 5)
+Without calling AI APIs a second time, each long-form episode is automatically converted into **two 9:16 vertical Shorts** ($\le 178$ seconds):
+* **Part 1:** Scenes 0–3 (The curiosity cliffhanger).
+* **Part 2:** Scenes 4–6 (The scientific resolution).
+* Padded onto a blurred $1080 \times 1920$ mobile frame with brand badges and conversion links pointing back to the full episode.
+
+### 5. Human-in-the-Loop Review Dashboard
+A local Flask interface (`http://127.0.0.1:5000`) lets the channel owner preview video streams, verify script text, inspect thumbnails, and approve or reject videos with a single click.
+
+### 6. Analytics Flywheel & Self-Healing Topic Pool
+* **10-Topic Curated Pool:** Maintains a permanent pool of 10 active everyday science mysteries.
+* **Analytics Engine:** Scans YouTube channel performance (views, likes, comments), calculates Outlier Multipliers (OMS), and automatically replenishes consumed topics.
+* **15-Day Storage Cleaner:** Scans and purges media older than 15 days on daily startup to prevent disk bloat while safeguarding databases and active review queues.
+
+---
+
+## 📁 Repository Structure
+
+```text
+├── assets/                          # Character reference portraits, logos & intro songs
+│   ├── characters/                  # Reference images for Dada, Quack & Twins
+│   └── TheLittleWhy__IntroSong.mp3  # Official theme music
+├── modules/                         # Core functional pipeline modules
+│   ├── analytics_engine.py          # YouTube performance metrics & topic replenishment
+│   ├── character_refs.py            # Image reference caching & hosting handler
+│   ├── image_generator.py           # Multi-provider image synthesis
+│   ├── queue_db.py                  # SQLite review queue state management
+│   ├── script_generator.py          # Groq LLM prompt orchestration
+│   ├── storage_cleaner.py           # 15-day automated cache purging
+│   ├── subtitle_generator.py        # Timed SRT/ASS styling generator
+│   ├── telegram_alerts.py           # Real-time Telegram notification alerts
+│   ├── topic_pool_manager.py        # 10-topic pool manager & cooldown enforcement
+│   ├── tts_generator.py             # Edge-TTS speech synthesis
+│   ├── video_assembler.py           # FFmpeg compositing & Shorts auto-splitter
+│   └── youtube_uploader.py          # YouTube Data API v3 upload & OAuth handler
+├── .env.example                     # Environment template (API keys & channel settings)
+├── .gitignore                       # Safeguards credentials and video storage
+├── Background_Music.mp3             # Royalty-free long-form background track
+├── cloudflare_credentials.json.example # Template for Cloudflare API credentials
+├── config.py                        # Brand bible parameters, styles & voice settings
+├── daily_run.py                     # Master one-click entry point
+├── orchestrator_generate.py         # Batch generation pipeline
+├── orchestrator_publish.py          # Automated publisher for approved videos
+├── requirements.txt                 # Project dependencies
+├── review_dashboard.py              # Flask review web application
+├── Shorts_Background_Music.mp3      # Upbeat background track for Shorts
+└── README.md                        # Project documentation
+```
+
+---
+
+## 🚀 Setup & Installation
+
+### 1. Prerequisites
+* **Python 3.10+**
+* **FFmpeg:** Must be installed and accessible in your system `PATH`.
+  * *Windows:* Download essentials build from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and add `bin/` to system PATH.
+  * *Mac:* `brew install ffmpeg`
+  * *Linux:* `sudo apt install ffmpeg`
+
+### 2. Environment Setup
+```bash
+# Clone the repository
+git clone https://github.com/HamsaVardhiniM/YT_kids-content-generation-AI-automation-Engine.git
+cd YT_kids-content-generation-AI-automation-Engine
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# Windows:
+venv\Scripts\activate
+# Mac/Linux:
+source venv/bin/activate
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-## 2. Get your free API keys
-
-**Groq (script writing LLM) — free:**
-1. Go to https://console.groq.com/keys, sign up, create a key.
-2. Copy `.env.example` to `.env` and paste the key into `GROQ_API_KEY`.
-
-**YouTube upload access — free, but takes ~10 minutes to set up:**
-1. Go to https://console.cloud.google.com/ → create a new project.
-2. Go to "APIs & Services" → "Library" → enable **YouTube Data API v3**.
-3. Go to "APIs & Services" → "OAuth consent screen" → set it up as **External**, add your own Google account as a **Test user** (this avoids Google's app-review process since it's just for you).
-4. Go to "Credentials" → "Create Credentials" → "OAuth client ID" → Application type **Desktop app**.
-5. Download the JSON, rename it to `youtube_client_secret.json`, place it in this project's root folder.
-6. Run the one-time login:
-   ```
-   python -m modules.youtube_uploader
-   ```
-   A browser window opens — log in with the Google account that owns your YouTube channel and approve access. This creates `youtube_token.json`, which is reused silently from then on (uploads never need a browser again unless you revoke access).
-
-**Telegram alerts — optional but recommended:**
-1. Message **@BotFather** on Telegram, send `/newbot`, follow the prompts, copy the token into `TELEGRAM_BOT_TOKEN`.
-2. Message your new bot once (anything), then visit `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates` in a browser and copy the `"chat":{"id":...}` number into `TELEGRAM_CHAT_ID`.
-
-## 3. Adjust settings
-
-Edit `.env`:
-- `VIDEOS_PER_DAY=2` — start here. Raise gradually only once you've confirmed quality and channel standing are solid; see the feasibility notes below before ever approaching double digits.
-- `VIDEO_TARGET_MINUTES=6`
-- `CHANNEL_MADE_FOR_KIDS=true` — keep this `true` for a children's channel; it's a legal/COPPA declaration, not just a setting.
-
-Edit `config.py` if you want to change the topic list, narrator voices, or visual styles.
-
-## 4. Run it manually first (before scheduling anything)
-
+### 3. Configure API Credentials
+Copy `.env.example` to `.env`:
+```bash
+cp .env.example .env
 ```
-python orchestrator_generate.py       # generates today's videos, ~5-15 min each
-python review_dashboard.py            # open http://127.0.0.1:5000, approve/reject
-python orchestrator_publish.py        # uploads everything you approved
+Fill in the configuration variables:
+* `GROQ_API_KEY`: Free API key from [Groq Console](https://console.groq.com/keys).
+* `YOUTUBE_CLIENT_SECRET_FILE`: Download your OAuth Desktop Client JSON from [Google Cloud Console](https://console.cloud.google.com/) and save as `youtube_client_secret.json`.
+* `CHANNEL_MADE_FOR_KIDS=true`: Enforces COPPA compliance tags on all uploads.
+* `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID`: (Optional) For real-time mobile failure alerts.
+
+If using Cloudflare Workers AI for image generation, copy `cloudflare_credentials.json.example` to `cloudflare_credentials.json` and insert your credentials:
+```bash
+cp cloudflare_credentials.json.example cloudflare_credentials.json
 ```
 
-Watch the terminal output on your first run end-to-end to catch any setup issues (missing ffmpeg, bad API key, etc.) before you automate it.
+---
 
-## 5. Automate: one Task Scheduler entry, one click a day
+## 🎮 Running the Pipeline
 
-`daily_run.py` is the single entry point: it generates today's videos (skipping generation if it already ran today), then opens the review dashboard in your browser automatically. Approving a video in the dashboard now uploads it immediately — so your entire daily involvement is: **PC starts, wait for the browser tab, click Approve (or Reject) on each video.**
+### Option A: The Daily One-Click Workflow
+Run the master script:
+```bash
+python daily_run.py
+```
+1. Generates today's scheduled long-form episodes and paired Shorts.
+2. Automatically launches the review dashboard in your browser (`http://127.0.0.1:5000`).
+3. Click **Approve** on any video to trigger an immediate, authenticated YouTube upload.
 
-**Windows (Task Scheduler):**
-1. Open Task Scheduler → Create Task.
-2. General tab: name it something like "Kids Content Daily", and check "Run only when user is logged on."
-3. Triggers tab → New → **"At log on"** (specifically for your user account, not "any user").
-4. Actions tab → New → "Start a program":
-   - Program: `C:\path\to\kids_content_automation\venv\Scripts\python.exe`
-   - Arguments: `daily_run.py`
-   - Start in: `C:\path\to\kids_content_automation`
-5. Save. Log off and back on (or just restart) to test it.
+### Option B: Modular Execution
+```bash
+# 1. Run generation only
+python orchestrator_generate.py
 
-That's the only scheduled task you need now — it replaces the three separate ones from earlier in this guide.
+# 2. Launch review dashboard
+python review_dashboard.py
 
-**Notes:**
-- The terminal window will stay open running the dashboard's local web server after generation finishes — that's expected, it needs to keep running for you to interact with it. Close it once you're done reviewing for the day, or just leave it; it's lightweight.
-- Generation takes several minutes (LLM + TTS + images + assembly for each video), so the browser tab won't pop up the instant you log in — it opens once everything's actually ready.
-- If you restart your PC multiple times in one day, it won't generate a second batch — it'll just reopen the dashboard on whatever's still pending.
-- Uploading takes 30–90 seconds per video; the page will pause after you click Approve while that happens. That's normal.
-- If you'd rather not see a console window at all, you can swap `python.exe` for `pythonw.exe` in step 4 once you're confident it's running reliably — but keep the visible console for now, so you can actually see errors while you're still shaking out the setup.
+# 3. Publish approved queue
+python orchestrator_publish.py
+```
 
-**Mac/Linux (cron doesn't have a clean "at login" equivalent for a GUI browser to open in your session)** — for this specific one-click-with-a-browser workflow, a login item / startup application pointing at `daily_run.py` is the closer equivalent; the separate-scripts + cron approach from earlier in this guide still works fine too if you'd rather keep generation and review as distinct steps.
+---
 
-## 6. Realistic expectations (please read)
+## 🔒 Safety, Compliance & COPPA Standards
+* **Human-in-the-Loop:** No generated media is ever pushed directly to the channel without manual human approval in the dashboard.
+* **Made for Kids Tagging:** All uploads automatically declare `madeForKids: true` under YouTube's Children's Online Privacy Protection Act (COPPA) guidelines.
+* **Content Moderation:** Script prompts enforce strictly positive, scientifically sound, conflict-free, and child-safe themes.
 
-- **This is not "zero maintenance forever."** Free APIs change terms, ffmpeg needs occasional updates, YouTube's upload API can throw errors. Check the Telegram alerts; budget 10-15 minutes a week for upkeep.
-- **Free image/TTS APIs can rate-limit or go down.** The pipeline retries and fails loudly (via Telegram) rather than silently uploading something broken — check on it if you get a failure alert.
-- **Review every video before approving, especially early on.** AI can produce a subtly wrong "moral," an awkward image, or a mistimed caption. This is content for children — the 30 seconds it takes to skim each video before approving is the most important step in the whole system, not a formality.
-- **Scaling volume:** if you want to grow past 2-3/day, do it gradually and keep quality/variety up — re-read the SWOT notes on YouTube's "inauthentic content" policy before pushing volume, since that's what determines whether the channel can be monetized at all, independent of video quality.
+---
 
-## 8. The Little Why brand system (character consistency, style, captions)
+## 👤 Author
 
-This version implements "The Little Why" brand bible instead of generic moral stories:
+**Hamsa Vardhini M**  
+*Data Science Undergraduate | St. Joseph's College of Engineering, Chennai*  
+*Graduation Year: 2026 | CGPA: 9.44*  
 
-- **Fixed cast & episode formula** — every episode follows the 7-beat structure (THE WHY → THE GUESS → THE INVESTIGATION → THE WRONG ANSWER → THE DISCOVERY → THE AHA! → THE LITTLE WHY), answering one everyday-mystery question from `config.py`'s `TOPIC_POOL`, starring Dada, Quack, and Lily & Lala.
-- **Character consistency** — `assets/characters/*.png` are cropped reference portraits (currently pulled straight from your brand bible infographic — swap them for cleaner official character sheets any time). Every scene image is generated with Pollinations' free `kontext` model, conditioned on Dada's reference photo, instead of hoping a text description reproduces the same face every time. If you want to see how it's doing, check `storage/images/` after a run.
-  - **Honest limitation:** kontext conditions on *one* reference image per generation, so Dada stays consistently anchored, but Quack and the twins rely on their detailed text descriptions in `config.py`'s `CAST` dict — a real but lower consistency bar than Dada gets. If this matters a lot to you, the next upgrade path is generating (and reusing) reference images for Quack and the twins too, and picking whichever cast member is most central to a given scene as that scene's anchor.
-  - The first time you generate anything, your local character reference images get uploaded once to catbox.moe (a free, keyless file host) so Pollinations can fetch them — this happens automatically and is cached in `storage/character_ref_urls.json`. If you replace a reference image file, it's re-uploaded automatically (cache keys off file content).
-- **Locked visual style** — `VISUAL_STYLE` in `config.py` is now a single fixed style description (soft 3D storybook miniature world), not rotated per video, matching the brand rule that the show should look the same every episode.
-- **One consistent narrator voice** — `NARRATOR_VOICE` in `config.py`, rather than rotating between voices.
-- **Fixed captions** — captions are now short (~5-6 word) timed lines anchored to the bottom of the frame in a bold, rounded, colorful-outline style, instead of one giant block covering the whole scene. If you want to adjust the look further, the style string is in `modules/video_assembler.py`'s `burn_subtitles` function (font, size, colors, position are all there).
-
-If you want to swap the image model or provider later (the brand bible explicitly calls this out as something to benchmark), `modules/image_generator.py` is the only file that needs to change — everything else calls `generate_image()` without caring what's behind it.
-
-## 9. Shorts Auto-Splitting & Upbeat Music (Phase 5)
-
-Each long-form episode generated automatically produces **2 YouTube Shorts** (total 6 videos daily: 2 Longs, 4 Shorts) with **zero extra AI tokens or resource generation**:
-- **Clean Story Arc Split**:
-  - **Part 1**: Scenes 0–3 (*The Why → The Guess → The Investigation → The Wrong Answer*) — closes on a natural curiosity cliffhanger.
-  - **Part 2**: Scenes 4–6 (*The Discovery → The Aha! Science Reveal → The Little Why Wrap-Up*) — resolves the mystery.
-- **Shorts Duration Guarantee**: Each Short is capped strictly at $\le 178$ seconds (under YouTube's 180s Shorts limit), automatically tempo-normalized so it is 100% recognized as a Short.
-- **No Edge Bleed / Mobile 9:16 Canvas**: Padded and centered on a $1080 \times 1920$ canvas with soft-blurred video background, brand header badge, and bottom-safe-zone captions.
-- **Upbeat Cheerful BGM**: Bundled with cheerful, upbeat children's stock music (`Shorts_Background_Music.mp3`) mixed under TTS with volume ducking.
-- **Quota Safety**: Automatically skips thumbnail API calls for Shorts (saving 200 quota units/day) while generating custom $1080 \times 1920$ thumbnails for dashboard preview.
-- **Audience Conversion**: Shorts descriptions automatically link directly back to the published long-form episode to funnel Shorts viewers into full episode watch hours.
-
-## 10. Analytics Engine, Tight Pool Replenishment & Storage Cleaner (Phase 6)
-
-Adopted from Project 2 (X vs WHY):
-- **Tighter Pool (10 Elite Active Topics)**: Replaced the static topic pool with a tight, elite pool of 10 curated everyday science mysteries in `storage/topics/topic_pool.json`.
-- **Zero Duplicate Videos**: Once an episode consumes a question, it is marked as `used = True` with a timestamp and never repeated.
-- **Auto-Replenishment Flywheel**: Every consumed topic triggers an automated replenishment via `analytics_engine`, keeping the active unplayed pool permanently at 10.
-- **Audience Analytics Engine**: Analyzes channel performance metrics (views, likes, comments) from YouTube Data API v3, calculates Outlier Multipliers (OMS), extracts winning categories, and enforces a 4-day theme cooldown to avoid repetitive subjects.
-- **15-Day Storage Cleaner**: Automatically scans and purges media assets older than 15 days every 15 days on daily run startup, tracking cadence in `storage/cleanup_state.json` while safeguarding all persistent databases, active review queues, and channel assets.
-
+* **GitHub:** [@HamsaVardhiniM](https://github.com/HamsaVardhiniM)
+* **Repository:** [YT_kids-content-generation-AI-automation-Engine](https://github.com/HamsaVardhiniM/YT_kids-content-generation-AI-automation-Engine)
