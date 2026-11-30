@@ -207,6 +207,6 @@ python orchestrator_publish.py
 *AI and Data Science | St. Joseph's College of Engineering, Chennai*  
 
 
-* **YouTube Channel:** [@The__Little__Why_Adventure](https://www.youtube.com/@The__Little__Why_Adventure)
+
 * **GitHub:** [@HamsaVardhiniM](https://github.com/HamsaVardhiniM)
 * **Repository:** [YT_kids-content-generation-AI-automation-Engine](https://github.com/HamsaVardhiniM/YT_kids-content-generation-AI-automation-Engine)
