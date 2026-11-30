@@ -12,7 +12,7 @@ This pipeline autonomously generates everyday science mystery episodes: it write
 
 ---
 
-## 🏗️ System Architecture & Workflow
+##  System Architecture & Workflow
 
 ```
 [10-Topic Curated Pool] 
@@ -42,7 +42,7 @@ This pipeline autonomously generates everyday science mystery episodes: it write
 
 ---
 
-## 🌟 Key Features
+##  Key Features
 
 ### 1. Pedagogical 7-Beat Storytelling Formula
 Every episode strictly follows a structured pedagogical flow designed for preschool and early elementary curiosity:
@@ -154,7 +154,7 @@ cp cloudflare_credentials.json.example cloudflare_credentials.json
 
 ---
 
-## 🎮 Running the Pipeline
+##  Running the Pipeline
 
 ### Option A: The Daily One-Click Workflow
 Run the master script:
@@ -189,8 +189,8 @@ python orchestrator_publish.py
 ## 👤 Author
 
 **Hamsa Vardhini M**  
-*Data Science Undergraduate | St. Joseph's College of Engineering, Chennai*  
-*Graduation Year: 2026 | CGPA: 9.44*  
+*AI and Data Science | St. Joseph's College of Engineering, Chennai*  
+
 
 * **GitHub:** [@HamsaVardhiniM](https://github.com/HamsaVardhiniM)
 * **Repository:** [YT_kids-content-generation-AI-automation-Engine](https://github.com/HamsaVardhiniM/YT_kids-content-generation-AI-automation-Engine)
